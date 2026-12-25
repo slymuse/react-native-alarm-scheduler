@@ -128,6 +128,24 @@ private enum ExpoAlarmNativeAlarmStore {
     UserDefaults.standard.set(remaining, forKey: actionsKey)
   }
 
+  // coloredstone: JS 가 이 기록을 처리하고 지울 때까지 기다린다(길어야 limit). 단추의 인텐트가 끝나면 iOS 가 뒤에서 깨운 앱을
+  //   1~2초 만에 멈춘다 — 느린 폰에서는 JS 가 할 일을 마치기 전이다. 스레드를 붙잡지 않고 잠깐씩 쉬며 본다.
+  @available(iOS 26.0, *)
+  static func waitUntilHandled(_ event: [String: Any], limit: Duration = .seconds(8)) async {
+    guard let id = event["id"] as? String else {
+      return
+    }
+    let clock = ContinuousClock()
+    let deadline = clock.now + limit
+    while clock.now < deadline, all().contains(where: { $0["id"] as? String == id }) {
+      do {
+        try await Task.sleep(for: .milliseconds(100))
+      } catch {
+        return
+      }
+    }
+  }
+
   static func clearActions(alarmId: String) {
     let remaining = all().filter { action in
       action["alarmId"] as? String != alarmId
@@ -317,7 +335,8 @@ struct ExpoAlarmSecondaryRecordIntent: LiveActivityIntent {
   }
 
   func perform() async throws -> some IntentResult {
-    _ = ExpoAlarmNativeAlarmStore.recordIntentHandoff(alarmId: alarmId, action: "secondaryOpen")
+    let event = ExpoAlarmNativeAlarmStore.recordIntentHandoff(alarmId: alarmId, action: "secondaryOpen")
+    await ExpoAlarmNativeAlarmStore.waitUntilHandled(event)
     return .result()
   }
 }
