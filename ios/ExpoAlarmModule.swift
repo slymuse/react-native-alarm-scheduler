@@ -792,6 +792,10 @@ public class ExpoAlarmModule: Module {
     let weekdays = try normalizeWeekdays(alarm.weekdays)
     let metadata = normalizeMetadata(alarm.ios?.metadata, id: id, title: title)
     let givenTimestamp = alarm.timestamp.flatMap { $0 > Date().timeIntervalSince1970 * 1000 ? Int64($0) : nil }
+    // coloredstone: 정한 순간이 이미 지난 한 번짜리는 걸지 않는다 — 시·분으로 돌리면 내일 같은 시각에 울리고 호출부는 성공으로 안다.
+    if weekdays.isEmpty, alarm.timestamp != nil, givenTimestamp == nil {
+      throw InvalidAlarmException("timestamp of a one-time alarm must be in the future.")
+    }
     let timestamp = givenTimestamp ?? nextTriggerTimestamp(hour: hour, minute: minute, weekdays: weekdays)
     // coloredstone: 호출부가 울릴 순간을 넘긴 한 번짜리만 그 순간에 고정한다. 넘기지 않으면 종전대로 시·분(.relative).
     let fixedDate = weekdays.isEmpty ? givenTimestamp.map { Date(timeIntervalSince1970: Double($0) / 1000) } : nil

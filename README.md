@@ -226,7 +226,7 @@ Notes:
 
 - `hour` uses 24-hour time from `0` to `23`.
 - `minute` must be from `0` to `59`.
-- `timestamp` is milliseconds since Unix epoch. If omitted, the module schedules the next matching `hour` and `minute`.
+- `timestamp` is milliseconds since Unix epoch. If omitted, the module schedules the next matching `hour` and `minute`. On iOS, a one-time alarm rings at exactly this instant, and scheduling rejects if it has already passed.
 - Android accepts any string `id`.
 - iOS AlarmKit requires `id` to be a UUID string when you provide one.
 - `ios.metadata` is stored by the package and included in AlarmKit metadata. The package always adds `alarmId` and `title`.
