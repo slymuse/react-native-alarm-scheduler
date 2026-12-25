@@ -7,6 +7,8 @@ declare class ExpoAlarmModule extends NativeModule<ExpoAlarmModuleEvents> {
     scheduleAlarmAsync(alarm: AlarmScheduleInput): Promise<ScheduledAlarm>;
     cancelAlarmAsync(id: string): Promise<boolean>;
     getScheduledAlarmsAsync(): Promise<ScheduledAlarm[]>;
+    /** iOS 26+ only. Rejects when the system list cannot be read. */
+    getSystemAlarmsAsync(): Promise<{ id: string; state: string }[]>;
     getCurrentAlarmContextAsync(): Promise<AlarmContext | null>;
     getPendingAlarmActionsAsync(): Promise<AlarmAction[]>;
     clearPendingAlarmActionsAsync(ids?: string[]): Promise<void>;

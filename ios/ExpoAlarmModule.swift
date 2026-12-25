@@ -576,6 +576,12 @@ public class ExpoAlarmModule: Module {
       return self.storedAlarms()
     }
 
+    // coloredstone: 시스템(AlarmKit)이 지금 들고 있는 알람 — 이 패키지의 장부(getScheduledAlarmsAsync)와 다를 수 있다.
+    //   못 읽으면 빈 목록이 아니라 오류로 답한다(「하나도 없다」와 「모른다」를 가르게).
+    AsyncFunction("getSystemAlarmsAsync") { () throws -> [[String: String]] in
+      return try self.systemAlarms()
+    }
+
     AsyncFunction("getCurrentAlarmContextAsync") { () -> [String: Any]? in
       return self.currentAlarmContext()
     }
@@ -919,6 +925,17 @@ public class ExpoAlarmModule: Module {
     #endif
 
     return didCancel
+  }
+
+  private func systemAlarms() throws -> [[String: String]] {
+    #if canImport(AlarmKit)
+    if #available(iOS 26.0, *) {
+      return try AlarmManager.shared.alarms.map { alarm in
+        ["id": alarm.id.uuidString, "state": mapAlarmState(alarm.state)]
+      }
+    }
+    #endif
+    throw UnsupportedAlarmException("Reading system alarms requires iOS 26.")
   }
 
   private func currentAlarmContext() -> [String: Any]? {
