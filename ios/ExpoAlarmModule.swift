@@ -578,7 +578,8 @@ public class ExpoAlarmModule: Module {
 
     // coloredstone: 시스템(AlarmKit)이 지금 들고 있는 알람 — 이 패키지의 장부(getScheduledAlarmsAsync)와 다를 수 있다.
     //   못 읽으면 빈 목록이 아니라 오류로 답한다(「하나도 없다」와 「모른다」를 가르게).
-    AsyncFunction("getSystemAlarmsAsync") { () throws -> [[String: String]] in
+    //   ★async 를 빼지 않는다★ — 빼면 expo 모듈이 함께 쓰는 줄에서 돌아, 시스템이 답하지 않을 때 알림 예약까지 멈춘다.
+    AsyncFunction("getSystemAlarmsAsync") { () async throws -> [[String: String]] in
       return try self.systemAlarms()
     }
 
