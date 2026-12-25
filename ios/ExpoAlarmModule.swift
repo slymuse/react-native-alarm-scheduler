@@ -791,13 +791,15 @@ public class ExpoAlarmModule: Module {
     let title = alarm.title?.isEmpty == false ? alarm.title! : "Alarm"
     let weekdays = try normalizeWeekdays(alarm.weekdays)
     let metadata = normalizeMetadata(alarm.ios?.metadata, id: id, title: title)
-    let timestamp = alarm.timestamp.flatMap { $0 > Date().timeIntervalSince1970 * 1000 ? Int64($0) : nil }
-      ?? nextTriggerTimestamp(hour: hour, minute: minute, weekdays: weekdays)
+    let givenTimestamp = alarm.timestamp.flatMap { $0 > Date().timeIntervalSince1970 * 1000 ? Int64($0) : nil }
+    let timestamp = givenTimestamp ?? nextTriggerTimestamp(hour: hour, minute: minute, weekdays: weekdays)
+    // coloredstone: 호출부가 울릴 순간을 넘긴 한 번짜리만 그 순간에 고정한다. 넘기지 않으면 종전대로 시·분(.relative).
+    let fixedDate = weekdays.isEmpty ? givenTimestamp.map { Date(timeIntervalSince1970: Double($0) / 1000) } : nil
     var alarmKitDebugState: [String: Any]?
 
     #if canImport(AlarmKit)
     if #available(iOS 26.0, *) {
-      alarmKitDebugState = try await scheduleAlarmKit(id: id, title: title, hour: hour, minute: minute, weekdays: weekdays, options: alarm.ios, metadata: metadata)
+      alarmKitDebugState = try await scheduleAlarmKit(id: id, title: title, hour: hour, minute: minute, weekdays: weekdays, fixedDate: fixedDate, options: alarm.ios, metadata: metadata)
     } else {
       throw UnsupportedAlarmException("AlarmKit requires iOS 26 or newer.")
     }
@@ -1002,6 +1004,7 @@ public class ExpoAlarmModule: Module {
     hour: Int,
     minute: Int,
     weekdays: [Int],
+    fixedDate: Date?,
     options: IosAlarmOptionsRecord?,
     metadata: [String: Any]
   ) async throws -> [String: Any] {
@@ -1046,7 +1049,7 @@ public class ExpoAlarmModule: Module {
       // 백업알람(scheduleBackup)은 stop intent 경유라 JS 색이 안 닿아 accentColor 유지.
       tintColor: colorFromHex(options?.tintColorHex) ?? Color.accentColor
     )
-    let schedule = try makeAlarmKitSchedule(hour: hour, minute: minute, weekdays: weekdays)
+    let schedule = try makeAlarmKitSchedule(hour: hour, minute: minute, weekdays: weekdays, fixedDate: fixedDate)
     let soundName = normalizedSoundName(options?.soundName)
     let stopIntent = makeStopIntent(
       id: id,
@@ -1288,7 +1291,11 @@ public class ExpoAlarmModule: Module {
   }
 
   @available(iOS 26.0, *)
-  private func makeAlarmKitSchedule(hour: Int, minute: Int, weekdays: [Int]) throws -> Alarm.Schedule {
+  private func makeAlarmKitSchedule(hour: Int, minute: Int, weekdays: [Int], fixedDate: Date?) throws -> Alarm.Schedule {
+    // coloredstone: .relative 는 기기 시간대를 따라간다 — 정한 순간의 한 번짜리는 시간대를 옮기면 어긋난다.
+    if let fixedDate {
+      return .fixed(fixedDate)
+    }
     let time = Alarm.Schedule.Relative.Time(hour: hour, minute: minute)
     if weekdays.isEmpty {
       return .relative(.init(time: time, repeats: .never))

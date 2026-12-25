@@ -13,6 +13,7 @@
 ### 🐛 Bug fixes
 
 - Make iOS AlarmKit intent types module-visible and use computed foreground intent modes.
+- (coloredstone) iOS: a one-time alarm with an explicit `timestamp` rings at that instant (`.fixed`) even after a time zone change.
 - Force backup AlarmKit timer alerts to include an explicit stop button presentation.
 
 ### 💡 Others
