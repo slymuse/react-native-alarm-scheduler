@@ -6,6 +6,8 @@ declare class ExpoAlarmModule extends NativeModule<ExpoAlarmModuleEvents> {
     openAlarmSettingsAsync(): Promise<boolean>;
     scheduleAlarmAsync(alarm: AlarmScheduleInput): Promise<ScheduledAlarm>;
     cancelAlarmAsync(id: string): Promise<boolean>;
+    /** iOS 26+ only. Stops the alarm only while it is alerting; repeating alarms keep their next occurrence. */
+    stopRingingAlarmAsync(id: string): Promise<boolean>;
     getScheduledAlarmsAsync(): Promise<ScheduledAlarm[]>;
     /** iOS 26+ only. Rejects when the system list cannot be read. */
     getSystemAlarmsAsync(): Promise<{ id: string; state: string }[]>;

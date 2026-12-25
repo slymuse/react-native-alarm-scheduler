@@ -6,6 +6,7 @@
 
 ### 🎉 New features
 
+- (coloredstone) Add `stopRingingAlarmAsync()` on iOS 26+: stop an alerting alarm without removing it from this package's store.
 - (coloredstone) Add `getSystemAlarmsAsync()` on iOS 26+: alarms AlarmKit itself holds, not this package's store.
 - Add a durable iOS native alarm handoff API for AlarmKit intent-driven app launch routing.
 - Add iOS AlarmKit intent invocation debug counters to native alarm debug state.

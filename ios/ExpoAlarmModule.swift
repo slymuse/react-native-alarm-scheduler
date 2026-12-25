@@ -572,6 +572,12 @@ public class ExpoAlarmModule: Module {
       return await self.cancel(id: id)
     }
 
+    // coloredstone: 지금 울리고 있는 것만 끈다(그 알람의 백업 · 재시도 알람 포함). 장부는 그대로 두고, 반복 알람의 다음
+    //   회차도 남는다(cancel 과 다르다). 답 = 울리던 것이 있어 껐는가. 시스템이 거부하면 던진다.
+    AsyncFunction("stopRingingAlarmAsync") { (id: String) async throws -> Bool in
+      return try self.stopRinging(id: id)
+    }
+
     AsyncFunction("getScheduledAlarmsAsync") { () -> [[String: Any]] in
       return self.storedAlarms()
     }
@@ -859,6 +865,21 @@ public class ExpoAlarmModule: Module {
     ExpoAlarmNativeAlarmStore.clearActions(alarmId: id)
     let didRemoveStoredAlarm = remove(id: id)
     return didCancelNativeAlarm || didRemoveStoredAlarm
+  }
+
+  private func stopRinging(id: String) throws -> Bool {
+    #if canImport(AlarmKit)
+    if #available(iOS 26.0, *) {
+      let retryIds = ExpoAlarmNativeAlarmStore.retryAlarmIds(for: id).compactMap { UUID(uuidString: $0) }
+      let ids = Set([UUID(uuidString: id), ExpoAlarmRescheduler.backupAlarmId(for: id)].compactMap { $0 } + retryIds)
+      let ringing = try AlarmManager.shared.alarms.filter { $0.state == .alerting && ids.contains($0.id) }
+      for alarm in ringing {
+        try AlarmManager.shared.stop(id: alarm.id)
+      }
+      return !ringing.isEmpty
+    }
+    #endif
+    return false
   }
 
   private func cancelNativeAndRetryAlarms(originalAlarmId: String) async {
